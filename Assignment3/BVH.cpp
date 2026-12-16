@@ -5,7 +5,46 @@ namespace a3 {
 bool AABB::Hit(const Ray &ray, double t_min, double t_max) const {
     // ===== STUDENT_TASK_BEGIN: assignment3_aabb_hit =====
     // TODO: implement the handout task.
-    return false;
+    // Reject reversed ray intervals or invalid bounding boxes early.
+    if (t_min > t_max) {
+        return false;
+    }
+    if (minimum.x > maximum.x || minimum.y > maximum.y || minimum.z > maximum.z) {
+        return false;
+    }
+    // Intersect each axis slab with [t_min, t_max] to avoid division by zero.
+    // As well as to keep touching intervals (t_max >= t_min) valid.
+    for (int axis = 0; axis < 3; axis++) {
+        const double origin_c = ray.origin[axis];
+        const double dir_c = ray.direction[axis];
+        const double box_min = minimum[axis];
+        const double box_max = maximum[axis];
+
+        if (dir_c == 0.0) {
+            if (origin_c < box_min || origin_c > box_max) {
+                return false;
+            }
+            continue;
+        }
+        const double inv_d = 1.0 / dir_c;
+        double t0 = (box_min - origin_c) * inv_d;
+        double t1 = (box_max - origin_c) * inv_d;
+        if (t0 > t1) {
+            const double temp = t0;
+            t0 = t1;
+            t1 = temp;
+        }
+        if (t0 > t_min) {
+            t_min = t0;
+        }
+        if (t1 < t_max) {
+            t_max = t1;
+        }
+        if (t_max < t_min) {
+            return false;
+        }
+    }
+    return true;
     // ===== STUDENT_TASK_END: assignment3_aabb_hit =====
 }
 
